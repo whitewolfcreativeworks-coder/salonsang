@@ -818,3 +818,6 @@ select setval(pg_get_serial_sequence('public.services','id'), greatest((select m
 
 -- >>> OWNER EMAIL <<<  (Sang's portal login; add more emails to the array if needed)
 -- update private.config set owner_emails = array['sang@example.com'];
+
+-- tell the website's API about any new functions right away
+notify pgrst, 'reload schema';
