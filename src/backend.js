@@ -166,7 +166,7 @@ function demoState() {
   const mk = (day, time, name, phone, svc, mins, source = 'portal') => ({ id: ++s.seq, service_id: null, service_name: svc, addons: [], starts_at: at(day, time).toISOString(),
     ends_at: new Date(at(day, time).getTime() + mins * 60000).toISOString(), client_name: name, client_phone: phone, note: null, source, status: 'booked', texts_ok: true, send_confirmation: true, created_at: new Date().toISOString() });
   const firstOpen = s.openings[0] ? s.openings[0].starts_at.slice(0, 10) : today;
-  let d0 = addDays(today, 1); while (!s.settings.week_hours[weekday(d0)]) d0 = addDays(d0, 1);
+  let d0 = addDays(today, /[?&]film\b/.test(location.search) ? 0 : 1); while (!s.settings.week_hours[weekday(d0)]) d0 = addDays(d0, 1);
   [mk(d0, '10:00', 'Jessica Rivera', '+15415550142', 'Gel Manicure', 60, 'web'), mk(d0, '13:30', 'Mai Tran', '+15415550111', 'Premier Gel Pedicure', 105),
    mk(d0, '16:00', 'Brooke Adams', '+15415550178', 'Polish Change', 20), mk(addDays(d0, 1), '11:00', 'Linh Nguyen', '+15415550133', 'Dipping full set', 90, 'web')]
     .forEach(a => { s.appointments.push(a); demoQueue(s, a, false); });
@@ -268,7 +268,7 @@ const Demo = {
   async clients(q) { const s = st(); const m = new Map(); s.appointments.slice().sort((a, b) => new Date(b.starts_at) - new Date(a.starts_at)).forEach(a => {
       if (!a.client_phone || m.has(a.client_phone)) return; if (q && !a.client_name.toLowerCase().includes(q.toLowerCase()) && !a.client_phone.includes(q.replace(/\D/g, '') || '¤')) return;
       m.set(a.client_phone, { name: a.client_name, phone: a.client_phone, last_visit: a.starts_at, visits: 1 }); }); return [...m.values()].slice(0, 12); },
-  async setup() { return { phone_token: 'demo-token-1234', ntfy_topic: 'salonsang-demo', phone_seen_at: null, texts_waiting: 0 }; },
+  async setup() { return { phone_token: 'demo-token-1234', ntfy_topic: 'salonsang-demo', phone_seen_at: new Date().toISOString(), texts_waiting: 0 }; },
   async testAlert() { await wait(300); return true; },
   async templatePreview(tpl, start) { const s = st(); return demoRender(s, tpl, { client_name: 'Jessica Rivera', service_name: 'Gel Manicure', addons: [], starts_at: (start || new Date(Date.now() + 5 * 3600e3)).toISOString() }); },
   async receipts(fromDay, toDay) { await wait(120); return st().receipts.filter(r => r.day >= fromDay && r.day < toDay).sort((a, b) => b.day.localeCompare(a.day) || b.id - a.id).map(r => ({ ...r })); },

@@ -3,6 +3,7 @@ import { api, isDemo } from './backend.js';
 import { renderTaxes, renderSupplies } from './books.js';
 import { renderClients } from './clients.js';
 import { HOLIDAYS, DEFAULT_HOLIDAYS, holidayName } from './lib/holidays.js';
+import { addHelpButton, helpSheet } from './help.js';
 import { ymd, hm, at, addDays, weekday, fmtTime, fmtDate, relDay, minutes, prettyPhone, normPhone, smsLink } from './lib/time.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -94,8 +95,10 @@ function go(v) {
 function render() {
   const m = $('#main'); if (!m) return;
   ({ today: renderToday, calendar: renderCalendar, hours: renderHours, settings: renderSettings,
-     taxes: x => renderTaxes(x, ctx), supplies: x => renderSupplies(x, ctx), clients: x => renderClients(x, ctx) })[view](m).catch(fail);
+     taxes: x => renderTaxes(x, ctx), supplies: x => renderSupplies(x, ctx), clients: x => renderClients(x, ctx) })[view](m)
+    .then(() => addHelpButton(m, view, openHelp)).catch(fail);
 }
+const openHelp = id => helpSheet(openSheet, esc, id);
 const dayRange = d => [at(d), at(addDays(d, 1))];
 // her normal hours for a day (Settings → Business hours), as an opening-like window
 const holiday = d => holidayName(d, settings?.holidays ?? DEFAULT_HOLIDAYS);
@@ -345,8 +348,8 @@ async function renderHours(m) {
 function settingsCloseGuess(d) { const mth = +d.slice(5, 7); return mth >= 4 && mth <= 10 ? '19:00' : '17:00'; }
 
 // ============================================================ APPOINTMENT SHEET
-function openSheet(html) { $('#sheetCard').innerHTML = html; $('#sheet').hidden = false; requestAnimationFrame(() => $('#sheet').classList.add('in')); }
-function closeSheet() { $('#sheet').classList.remove('in'); setTimeout(() => { $('#sheet').hidden = true; }, 250); }
+function openSheet(html) { $('#sheetCard').innerHTML = html; $('#sheetCard').scrollTop = 0; $('#sheet').hidden = false; requestAnimationFrame(() => $('#sheet').classList.add('in')); }
+function closeSheet() { $$('#sheetCard video').forEach(v => v.pause()); $('#sheet').classList.remove('in'); setTimeout(() => { $('#sheet').hidden = true; }, 250); }
 
 function editAppt(a, day = ymd(), pre = null) {
   const isNew = !a;
@@ -489,6 +492,7 @@ async function renderSettings(m) {
       <p class="p-hint">Online booking stays closed on these days. Tap to change; it saves by itself.</p>
       <div class="p-hols">${HOLIDAYS.map(([k, l]) => `<label class="p-chk"><input type="checkbox" name="${k}" ${(s.holidays ?? DEFAULT_HOLIDAYS).includes(k) ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>
     </form>
+    <button class="b-big" id="toHelp" type="button"><span>🎬</span><em>Help videos<small>Video hướng dẫn · 6 short how-tos</small></em></button>
     <button class="b-big" id="toOff" type="button"><span>🌙</span><em>Time off<small>days off, appointments, games</small></em></button>
     <button class="b-big" id="doBackup" type="button"><span>💾</span><em>Download a backup<small>everything, saved to your phone</small></em></button>
     <form class="p-card p-form" id="setForm">
@@ -550,6 +554,7 @@ async function renderSettings(m) {
     }
     try { settings = await A().saveSettings({ week_hours: wh }); toast('Hours saved ✓ Online booking follows them now'); } catch (er) { fail(er); }
   };
+  $('#toHelp', m).onclick = () => openHelp('today');
   $('#toOff', m).onclick = () => timeOffSheet(ymd());
   $('#doBackup', m).onclick = () => downloadBackup();
   const prevAll = async () => { for (const p of $$('[data-prev]', m)) {
