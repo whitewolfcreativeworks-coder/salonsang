@@ -137,7 +137,7 @@ def tts(text, path):
     if _k is None:
         from kokoro_onnx import Kokoro
         _k = Kokoro(os.path.join(VOICES, 'kokoro.onnx'), os.path.join(VOICES, 'voices.npz'))
-    s, sr = _k.create(text, voice='af_heart', speed=0.88, lang='en-us')
+    s, sr = _k.create(text, voice='af_heart', speed=0.8, lang='en-us')
     s = np.asarray(s, dtype=np.float32); s = s / max(1e-6, np.abs(s).max()) * 0.85
     write_wav(path, s); return s
 
@@ -192,7 +192,8 @@ def render(v, n):
     add_audio(chime(), 2.6)
     for i, st in enumerate(v['steps'], 1):
         voice = tts(st['say'], os.path.join(wd, f'say{i:02d}.wav'))
-        dur = max(2.4, len(voice) / SR + 0.7)
+        # long enough for the voice AND to read the Vietnamese caption slowly (~2 words a second), then a breath
+        dur = max(4.0, len(voice) / SR + 2.0, len(st['vi'].split()) / 2.0 + 2.0)
         if st.get('outro'):
             op = os.path.join(wd, f'{i:02d}.png')
             dd = ImageDraw.Draw(Image.new('RGB', (10, 10))); big = wrap(dd, st['vi'], F('Bold', 72), W - 160)
@@ -210,7 +211,7 @@ def render(v, n):
         else:
             pa, pb = os.path.join(wd, f'{i:02d}a.png'), os.path.join(wd, f'{i:02d}b.png')
             frame_step(v, n, st, frs[0], True).save(pa); frame_step(v, n, st, frs[1], False).save(pb)
-            da = min(max(1.5, dur * 0.45), dur - 1.0); db = dur - da
+            da = min(max(2.6, dur * 0.45), dur - 2.0); db = dur - da
             if not FRAMES_ONLY: two(pa, pb, da, db, os.path.join(wd, f'{i:02d}.mp4')); parts.append(f'{i:02d}.mp4')
             a = np.zeros(int(dur * SR), np.float32); a[:len(voice)] += voice; pp = pop(); s0 = int((da - 0.05) * SR); a[s0:s0 + len(pp)] += pp
             add_audio(a, dur)
