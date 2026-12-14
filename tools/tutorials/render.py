@@ -137,7 +137,6 @@ def tts(text, path):
     if _k is None:
         from kokoro_onnx import Kokoro
         _k = Kokoro(os.path.join(VOICES, 'kokoro.onnx'), os.path.join(VOICES, 'voices.npz'))
-    text = text.replace('Sang', 'Sahng')          # her name rhymes with 'song', not the English 'sang'
     s, sr = _k.create(text, voice='af_heart', speed=0.88, lang='en-us')
     s = np.asarray(s, dtype=np.float32); s = s / max(1e-6, np.abs(s).max()) * 0.85
     write_wav(path, s); return s
